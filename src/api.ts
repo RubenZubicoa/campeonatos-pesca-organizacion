@@ -59,6 +59,13 @@ export function obtenerCampeonato(id: string) {
   return pedir<Campeonato>(`/api/campeonatos/${id}`)
 }
 
+export function crearCampeonato(datos: Omit<Campeonato, 'id'>) {
+  return pedir<Campeonato>('/api/campeonatos', {
+    method: 'POST',
+    body: JSON.stringify(datos),
+  })
+}
+
 export function actualizarCampeonato(
   id: string,
   cambios: Partial<Pick<Campeonato, 'nombre' | 'fecha' | 'lugar' | 'medidaMinima' | 'puntosT' | 'duos'>>,

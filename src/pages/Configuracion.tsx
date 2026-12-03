@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { actualizarCampeonato } from '../api'
-import type { Campeonato } from '../data/campeonatos'
+import { fechaIso, type Campeonato } from '../data/campeonatos'
 import type { ContextoCampeonato } from './CampeonatoLayout'
 import './Configuracion.css'
 
@@ -94,7 +94,11 @@ export function Configuracion() {
         </label>
         <label>
           Fecha
-          <input value={formulario.fecha} onChange={(event) => actualizar('fecha', event.target.value)} />
+          <input
+            type="date"
+            value={fechaIso(formulario.fecha)}
+            onChange={(event) => actualizar('fecha', event.target.value)}
+          />
         </label>
         <label>
           Lugar
@@ -103,7 +107,9 @@ export function Configuracion() {
         <label>
           Medida mínima (cm)
           <input
-            inputMode="decimal"
+            type="number"
+            min={0}
+            step="any"
             value={formulario.medidaMinima}
             onChange={(event) => actualizar('medidaMinima', event.target.value)}
           />
@@ -111,7 +117,9 @@ export function Configuracion() {
         <label>
           Puntos T
           <input
-            inputMode="decimal"
+            type="number"
+            min={0}
+            step="any"
             value={formulario.puntosT}
             onChange={(event) => actualizar('puntosT', event.target.value)}
           />

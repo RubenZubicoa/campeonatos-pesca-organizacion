@@ -40,6 +40,11 @@
   color: var(--gold-2);
 }
 
+.configuracion input[type='date'],
+.configuracion input[type='number'] {
+  color-scheme: dark;
+}
+
 .configuracion input {
   min-height: 44px;
   border-radius: 12px;

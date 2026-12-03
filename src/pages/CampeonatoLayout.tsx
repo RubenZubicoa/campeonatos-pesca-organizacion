@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useParams } from 'react-router-dom'
+import { Link, NavLink, Outlet, useParams } from 'react-router-dom'
 import { ApiError, obtenerCampeonato } from '../api'
-import type { Campeonato } from '../data/campeonatos'
+import { fechaLegible, type Campeonato } from '../data/campeonatos'
 import './CampeonatoLayout.css'
 import './Home.css'
 
@@ -51,6 +51,9 @@ export function CampeonatoLayout() {
   if (!campeonato || estado === 'ausente') {
     return (
       <section className="home">
+        <Link className="campeonato__volver" to="/campeonatos">
+          Volver
+        </Link>
         <p className="eyebrow">The Lake</p>
         <h1>Campeonato no encontrado</h1>
         <p className="lead">{error || 'Ese campeonato no existe.'}</p>
@@ -60,10 +63,13 @@ export function CampeonatoLayout() {
 
   return (
     <section className="campeonato">
+      <Link className="campeonato__volver" to="/campeonatos">
+        Volver
+      </Link>
       <p className="eyebrow">Campeonato</p>
       <h1>{campeonato.nombre}</h1>
       <p className="lead">
-        {campeonato.fecha} · {campeonato.lugar}
+        {fechaLegible(campeonato.fecha)} · {campeonato.lugar}
       </p>
       <nav className="subnav" aria-label="Secciones del campeonato">
         <NavLink to="." end className={linkClass}>
