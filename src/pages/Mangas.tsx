@@ -256,7 +256,7 @@ export function Mangas() {
                         Generar controles
                       </button>
                     )}
-                    {[1, 2].map((turno) => (
+                    {([1, 2] as const).map((turno) => (
                       <div key={turno}>
                         <h3>
                           {turno === 1 ? 'Primera mitad' : 'Segunda mitad'} · {textoRango(manga.rangos[turno - 1])}
