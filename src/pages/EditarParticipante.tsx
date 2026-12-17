@@ -21,7 +21,7 @@ import './Mangas.css'
 
 type Borrador = { longitud: string; fechaHora: string }
 type Alta = { longitud: string; fechaHora: string }
-type Apertura = { abierta: boolean; openAt: string; closeAt: string }
+type Apertura = { closeAt: string }
 
 const altaVacia: Alta = { longitud: '', fechaHora: '' }
 
@@ -33,7 +33,7 @@ export function EditarParticipante() {
   const [cargando, setCargando] = useState(true)
   const [manga, setManga] = useState<Manga | null>(null)
   const [participante, setParticipante] = useState<Participante | null>(null)
-  const [apertura, setApertura] = useState<Apertura>({ abierta: true, openAt: '', closeAt: '' })
+  const [apertura, setApertura] = useState<Apertura>({ closeAt: '' })
   const [capturas, setCapturas] = useState<Captura[]>([])
   const [pequenas, setPequenas] = useState<CapturaPequena[]>([])
   const [borradores, setBorradores] = useState<Record<string, Borrador>>({})
@@ -97,8 +97,8 @@ export function EditarParticipante() {
     }
   }, [campeonatoId, mangaId, participanteId])
 
-  function cambiarApertura<K extends keyof Apertura>(campo: K, valor: Apertura[K]) {
-    setApertura((actual) => ({ ...actual, [campo]: valor }))
+  function cambiarCierre(closeAt: string) {
+    setApertura({ closeAt })
     setError('')
     setAviso('')
   }
@@ -128,7 +128,7 @@ export function EditarParticipante() {
       const siguiente = actualizada.asignaciones.find((item) => item.participanteId === participanteId)
       setApertura(aperturaDe(siguiente))
       setError('')
-      setAviso(apertura.abierta ? 'Manga abierta para este participante.' : 'Manga cerrada para este participante.')
+      setAviso(apertura.closeAt ? 'Manga cerrada para este participante.' : 'Manga abierta para este participante.')
     } catch (causa: unknown) {
       setAviso('')
       setError(causa instanceof Error ? causa.message : 'No se ha podido guardar la apertura.')
@@ -248,44 +248,36 @@ export function EditarParticipante() {
       <form className="mangas__form" onSubmit={guardarApertura}>
         <h2>{participante.nombre}</h2>
         <p>{manga.nombre}</p>
-        <label className={`editar-manga__abierta${apertura.abierta ? ' is-on' : ''}`}>
+        <label className={`editar-manga__abierta${apertura.closeAt ? '' : ' is-on'}`}>
           <span>
             <strong>Manga abierta</strong>
             <em>
-              {apertura.abierta
-                ? 'Este participante puede registrar capturas en la app.'
-                : 'Para este participante la manga está cerrada.'}
+              {apertura.closeAt
+                ? 'Tiene hora de cierre, así que para este participante la manga está cerrada.'
+                : 'Sin hora de cierre, este participante puede registrar capturas en la app.'}
             </em>
           </span>
           <input
             type="checkbox"
             role="switch"
-            checked={apertura.abierta}
-            onChange={(event) => cambiarApertura('abierta', event.target.checked)}
+            checked={!apertura.closeAt}
+            onChange={(event) => cambiarCierre(event.target.checked ? '' : apertura.closeAt || ahoraLocal())}
           />
           <span className="editar-manga__interruptor" aria-hidden="true" />
         </label>
-        <label>
-          Hora de apertura
-          <input
-            type="datetime-local"
-            value={apertura.openAt}
-            onChange={(event) => cambiarApertura('openAt', event.target.value)}
-          />
-        </label>
-        {!apertura.abierta && (
+        {apertura.closeAt && (
           <label>
             Hora de cierre
             <input
               type="datetime-local"
               value={apertura.closeAt}
-              onChange={(event) => cambiarApertura('closeAt', event.target.value)}
+              onChange={(event) => cambiarCierre(event.target.value)}
             />
           </label>
         )}
         {aviso && <p className="editar-manga__aviso">{aviso}</p>}
         <button type="submit" disabled={guardando === 'apertura'}>
-          {guardando === 'apertura' ? 'Guardando…' : 'Guardar apertura'}
+          {guardando === 'apertura' ? 'Guardando…' : 'Guardar'}
         </button>
       </form>
       {error && <p className="mangas__error">{error}</p>}
@@ -434,33 +426,19 @@ function mensajeDe(causa: unknown, respaldo: string) {
   return causa instanceof Error ? causa.message : respaldo
 }
 
-function aperturaDe(asignacion: { openAt?: string | null; closeAt?: string | null } | undefined): Apertura {
-  return {
-    abierta: !asignacion?.closeAt,
-    openAt: recortarFecha(asignacion?.openAt),
-    closeAt: recortarFecha(asignacion?.closeAt),
-  }
+function aperturaDe(asignacion: { closeAt?: string | null } | undefined): Apertura {
+  return { closeAt: recortarFecha(asignacion?.closeAt) }
 }
 
 function cambiosDeApertura(
-  asignacion: { openAt?: string | null; closeAt?: string | null } | undefined,
+  asignacion: { closeAt?: string | null } | undefined,
   formulario: Apertura,
-): { ok: true; cambios: { openAt?: string | null; closeAt?: string | null } } | { ok: false; error: string } {
-  const openAtActual = recortarFecha(asignacion?.openAt)
+): { ok: true; cambios: { closeAt?: string | null } } | { ok: false; error: string } {
   const closeAtActual = recortarFecha(asignacion?.closeAt)
-  if (formulario.abierta) {
-    const cambios: { openAt?: string | null; closeAt?: string | null } = {}
-    if (formulario.openAt !== openAtActual) cambios.openAt = formulario.openAt || null
-    if (closeAtActual) cambios.closeAt = null
-    return { ok: true, cambios }
-  }
-  const closeAt = formulario.closeAt || ahoraLocal()
-  const openAt = formulario.openAt || openAtActual || minutoAntes(closeAt)
-  if (openAt >= closeAt) return { ok: false, error: 'La apertura tiene que ser anterior al cierre.' }
-  const cambios: { openAt?: string | null; closeAt?: string | null } = {}
-  if (openAt !== openAtActual) cambios.openAt = openAt
-  if (closeAt !== closeAtActual) cambios.closeAt = closeAt
-  return { ok: true, cambios }
+  const closeAt = formulario.closeAt
+  if (!closeAt && closeAtActual) return { ok: true, cambios: { closeAt: null } }
+  if (closeAt && closeAt !== closeAtActual) return { ok: true, cambios: { closeAt } }
+  return { ok: true, cambios: {} }
 }
 
 function borradorDe(captura: { longitud: number; fechaHora: string }): Borrador {
@@ -475,12 +453,6 @@ function recortarFecha(valor: string | null | undefined) {
 function ahoraLocal() {
   const fecha = new Date()
   fecha.setSeconds(0, 0)
-  return formatoLocal(fecha)
-}
-
-function minutoAntes(valor: string) {
-  const fecha = new Date(valor)
-  fecha.setMinutes(fecha.getMinutes() - 1)
   return formatoLocal(fecha)
 }
 
