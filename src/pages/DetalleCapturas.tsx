@@ -1,17 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useOutletContext, useParams } from 'react-router-dom'
 import {
   actualizarCaptura,
   crearCaptura,
+  crearCapturaPequena,
   listarCapturas,
+  listarCapturasPequenas,
   listarMangas,
   listarParticipantes,
   quitarCaptura,
+  quitarCapturaPequena,
 } from '../api'
-import { capturasDe, type Captura } from '../data/capturas'
-import { puntosDeCaptura } from '../data/clasificacion'
+import { capturasDe, type Captura, type CapturaPequena } from '../data/capturas'
+import { puntosDeCaptura, puntosDeManga } from '../data/clasificacion'
 import type { Manga } from '../data/mangas'
 import type { Participante } from '../data/participantes'
+import type { ContextoCampeonato } from './CampeonatoLayout'
 import './Clasificacion.css'
 
 const vacio = { longitud: '', fechaHora: '' }
@@ -20,9 +24,11 @@ type Borrador = { longitud: string; fechaHora: string }
 
 export function DetalleCapturas() {
   const { campeonatoId = '', mangaId = '', participanteId = '' } = useParams()
+  const { campeonato } = useOutletContext<ContextoCampeonato>()
   const [participantes, setParticipantes] = useState<Participante[]>([])
   const [mangas, setMangas] = useState<Manga[]>([])
   const [capturas, setCapturas] = useState<Captura[]>([])
+  const [pequenas, setPequenas] = useState<CapturaPequena[]>([])
   const [nueva, setNueva] = useState(vacio)
   const [borradores, setBorradores] = useState<Record<string, Borrador>>({})
   const [guardando, setGuardando] = useState('')
@@ -30,7 +36,8 @@ export function DetalleCapturas() {
   const participante = participantes.find((item) => item.id === participanteId)
   const manga = mangas.find((item) => item.id === mangaId)
   const delParticipante = capturasDe(capturas, participanteId, mangaId)
-  const total = delParticipante.reduce((suma, captura) => suma + puntosDeCaptura(captura.longitud), 0)
+  const tDelParticipante = capturasDe(pequenas, participanteId, mangaId)
+  const total = puntosDeManga(mangaId, participanteId, delParticipante, tDelParticipante, campeonato.puntosT)
 
   useEffect(() => {
     let activo = true
@@ -38,12 +45,14 @@ export function DetalleCapturas() {
       listarParticipantes(campeonatoId),
       listarMangas(campeonatoId),
       listarCapturas(campeonatoId, { participanteId, mangaId }),
+      listarCapturasPequenas(campeonatoId, { participanteId, mangaId }).catch(() => [] as CapturaPequena[]),
     ])
-      .then(([inscritos, mangasCargadas, capturasCargadas]) => {
+      .then(([inscritos, mangasCargadas, capturasCargadas, pequenasCargadas]) => {
         if (!activo) return
         setParticipantes(inscritos)
         setMangas(mangasCargadas)
         setCapturas(capturasCargadas)
+        setPequenas(pequenasCargadas)
         setBorradores(Object.fromEntries(capturasCargadas.map((captura) => [captura.id, borradorDe(captura)])))
       })
       .catch((causa: unknown) => {
@@ -109,6 +118,33 @@ export function DetalleCapturas() {
     }
   }
 
+  async function registrarT() {
+    setGuardando('alta-t')
+    setError('')
+    try {
+      const creada = await crearCapturaPequena(campeonatoId, {
+        participanteId,
+        mangaId,
+        fechaHora: ahoraLocal(),
+      })
+      setPequenas((actual) => [...actual, creada])
+    } catch (causa: unknown) {
+      setError(causa instanceof Error ? causa.message : 'No se ha podido registrar la captura T.')
+    } finally {
+      setGuardando('')
+    }
+  }
+
+  async function quitarT(id: string) {
+    try {
+      await quitarCapturaPequena(campeonatoId, id)
+      setPequenas((actual) => actual.filter((captura) => captura.id !== id))
+      setError('')
+    } catch (causa: unknown) {
+      setError(causa instanceof Error ? causa.message : 'No se ha podido quitar la captura T.')
+    }
+  }
+
   async function quitar(id: string) {
     try {
       await quitarCaptura(campeonatoId, id)
@@ -163,9 +199,34 @@ export function DetalleCapturas() {
       </form>
       {error && <p className="detalle__error">{error}</p>}
 
-      {delParticipante.length === 0 ? (
+      {delParticipante.length === 0 && tDelParticipante.length === 0 ? (
         <p className="detalle__vacio">Todavía no hay capturas en esta manga.</p>
-      ) : (
+      ) : null}
+
+      <p className="detalle__manga">Capturas T</p>
+      <p className="detalle__manga">Cada T suma {textoPuntos(campeonato.puntosT)} puntos. Se añade sin medida.</p>
+      <button type="button" onClick={() => void registrarT()} disabled={guardando === 'alta-t'}>
+        {guardando === 'alta-t' ? 'Añadiendo…' : 'Añadir captura T'}
+      </button>
+      {tDelParticipante.length > 0 && (
+        <ul className="detalle__lista">
+            {tDelParticipante.map((captura) => (
+              <li key={captura.id}>
+                <p className="detalle__puntos">
+                  <span>T · {textoFecha(captura.fechaHora)}</span>
+                  <strong>{textoPuntos(campeonato.puntosT)}</strong>
+                </p>
+                <div className="detalle__acciones">
+                  <button type="button" className="detalle__quitar" onClick={() => quitarT(captura.id)}>
+                    Quitar
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+      )}
+
+      {delParticipante.length === 0 ? null : (
         <ul className="detalle__lista">
           {delParticipante.map((captura) => {
             const borrador = borradores[captura.id] ?? borradorDe(captura)
@@ -232,4 +293,15 @@ function cambiada(captura: Captura, borrador: Borrador) {
 
 function textoPuntos(puntos: number) {
   return new Intl.NumberFormat('es-ES', { maximumFractionDigits: 3 }).format(puntos)
+}
+
+function textoFecha(fechaHora: string) {
+  return fechaHora.replace('T', ' ')
+}
+
+function ahoraLocal() {
+  const fecha = new Date()
+  fecha.setSeconds(0, 0)
+  const dos = (numero: number) => String(numero).padStart(2, '0')
+  return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}T${dos(fecha.getHours())}:${dos(fecha.getMinutes())}`
 }

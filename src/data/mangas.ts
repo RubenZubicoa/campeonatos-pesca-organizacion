@@ -11,6 +11,8 @@ export type Asignacion = {
   tramoId: string
   sectorId: string
   turno: 1 | 2
+  openAt?: string | null
+  closeAt?: string | null
 }
 
 export type Manga = {
@@ -19,6 +21,8 @@ export type Manga = {
   rangos: [RangoHorario, RangoHorario]
   asignaciones: Asignacion[]
   visibleParaParticipantes: boolean
+  openAt?: string | null
+  closeAt?: string | null
 }
 
 const clave = (campeonatoId: string) => `thelake-mangas:${campeonatoId}`

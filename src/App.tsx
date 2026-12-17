@@ -7,6 +7,8 @@ import { Campeonatos } from './pages/Campeonatos'
 import { Clasificacion } from './pages/Clasificacion'
 import { DetalleCapturas } from './pages/DetalleCapturas'
 import { Escenario } from './pages/Escenario'
+import { EditarManga } from './pages/EditarManga'
+import { EditarParticipante } from './pages/EditarParticipante'
 import { Mangas } from './pages/Mangas'
 import { Participantes } from './pages/Participantes'
 
@@ -22,6 +24,8 @@ export default function App() {
           <Route path="escenario" element={<Escenario />} />
           <Route path="participantes" element={<Participantes />} />
           <Route path="mangas" element={<Mangas />} />
+          <Route path="mangas/:mangaId" element={<EditarManga />} />
+          <Route path="mangas/:mangaId/participantes/:participanteId" element={<EditarParticipante />} />
           <Route path="clasificacion" element={<Clasificacion />} />
           <Route path="clasificacion/:mangaId/:participanteId" element={<DetalleCapturas />} />
         </Route>

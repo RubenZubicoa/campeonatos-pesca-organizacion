@@ -1,5 +1,5 @@
 import type { Campeonato } from './data/campeonatos'
-import type { Captura } from './data/capturas'
+import type { Captura, CapturaPequena } from './data/capturas'
 import type { Manga, RangoHorario } from './data/mangas'
 import type { Participante } from './data/participantes'
 import type { EscenarioGuardado, Sector, Tramo } from './data/tramos'
@@ -157,6 +157,33 @@ export function editarAsignacionManga(
   })
 }
 
+export function actualizarAperturaParticipante(
+  campeonatoId: string,
+  mangaId: string,
+  cambios: { participanteId: string; openAt?: string | null; closeAt?: string | null },
+) {
+  return pedir<Manga>(`/api/campeonatos/${campeonatoId}/mangas/${mangaId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(cambios),
+  })
+}
+
+export function actualizarManga(
+  campeonatoId: string,
+  mangaId: string,
+  cambios: {
+    nombre?: string
+    rangos?: [RangoHorario, RangoHorario]
+    openAt?: string | null
+    closeAt?: string | null
+  },
+) {
+  return pedir<Manga>(`/api/campeonatos/${campeonatoId}/mangas/${mangaId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(cambios),
+  })
+}
+
 export function cambiarVisibilidadManga(campeonatoId: string, mangaId: string, visibleParaParticipantes: boolean) {
   return pedir<Manga>(`/api/campeonatos/${campeonatoId}/mangas/${mangaId}`, {
     method: 'PATCH',
@@ -199,6 +226,39 @@ export function actualizarCaptura(
 
 export function quitarCaptura(campeonatoId: string, capturaId: string) {
   return pedir<void>(`/api/campeonatos/${campeonatoId}/capturas/${capturaId}`, { method: 'DELETE' })
+}
+
+export function listarCapturasPequenas(campeonatoId: string, filtro?: { participanteId?: string; mangaId?: string }) {
+  const params = new URLSearchParams()
+  if (filtro?.participanteId) params.set('participanteId', filtro.participanteId)
+  if (filtro?.mangaId) params.set('mangaId', filtro.mangaId)
+  const consulta = params.size > 0 ? `?${params}` : ''
+  return pedir<CapturaPequena[]>(`/api/campeonatos/${campeonatoId}/capturas-pequenas${consulta}`)
+}
+
+export function crearCapturaPequena(
+  campeonatoId: string,
+  datos: { participanteId: string; mangaId: string; fechaHora: string },
+) {
+  return pedir<CapturaPequena>(`/api/campeonatos/${campeonatoId}/capturas-pequenas`, {
+    method: 'POST',
+    body: JSON.stringify(datos),
+  })
+}
+
+export function actualizarCapturaPequena(
+  campeonatoId: string,
+  capturaId: string,
+  cambios: Partial<Pick<CapturaPequena, 'fechaHora'>>,
+) {
+  return pedir<CapturaPequena>(`/api/campeonatos/${campeonatoId}/capturas-pequenas/${capturaId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(cambios),
+  })
+}
+
+export function quitarCapturaPequena(campeonatoId: string, capturaId: string) {
+  return pedir<void>(`/api/campeonatos/${campeonatoId}/capturas-pequenas/${capturaId}`, { method: 'DELETE' })
 }
 
 export type Control = {

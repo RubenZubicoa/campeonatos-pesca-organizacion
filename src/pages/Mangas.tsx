@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import {
   ApiError,
   actualizarControl,
@@ -233,6 +233,9 @@ export function Mangas() {
                   <span> · </span>
                   {textoRango(manga.rangos[1])}
                 </p>
+                <Link className="mangas__editar" to={`/campeonatos/${campeonatoId}/mangas/${manga.id}`}>
+                  Editar
+                </Link>
                 <button
                   type="button"
                   className={manga.visibleParaParticipantes ? 'mangas__visible' : undefined}
@@ -267,6 +270,7 @@ export function Mangas() {
                             .map((asignacion) => (
                               <FilaAsignacion
                                 key={asignacion.participanteId}
+                                campeonatoId={campeonatoId}
                                 asignacion={asignacion}
                                 nombre={participantes.find((item) => item.id === asignacion.participanteId)?.nombre ?? 'Participante'}
                                 sector={sectores.find((item) => item.id === asignacion.sectorId)?.nombre ?? 'Sector'}
@@ -301,6 +305,7 @@ export function Mangas() {
 }
 
 function FilaAsignacion({
+  campeonatoId,
   asignacion,
   nombre,
   sector,
@@ -310,6 +315,7 @@ function FilaAsignacion({
   sectores,
   onGuardar,
 }: {
+  campeonatoId: string
   asignacion: Asignacion
   nombre: string
   sector: string
@@ -390,9 +396,17 @@ function FilaAsignacion({
           <span>
             {sector} · {tramo}
           </span>
-          <button type="button" className="mangas__modificar" onClick={empezar}>
-            Modificar
-          </button>
+          <div className="mangas__fila-acciones">
+            <Link
+              className="mangas__editar"
+              to={`/campeonatos/${campeonatoId}/mangas/${manga.id}/participantes/${asignacion.participanteId}`}
+            >
+              Capturas
+            </Link>
+            <button type="button" className="mangas__modificar" onClick={empezar}>
+              Modificar
+            </button>
+          </div>
         </>
       )}
     </li>
